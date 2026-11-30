@@ -8,8 +8,9 @@ const exchangeRates = {
   UAH: 41.5,
 };
 
-const listContainer = document.querySelector("#rates-list");
-const countElement = document.querySelector("#rates-count");
+// [Практикум 13 — закоментовано, бо тепер розмітка рендериться динамічно у <main id="app">]
+// const listContainer = document.querySelector("#rates-list");
+// const countElement = document.querySelector("#rates-count");
 
 // Видалення статичного прикладу
 const staticExample = document.querySelector(".static-example");
@@ -67,8 +68,9 @@ function renderRates(ratesData) {
 // Виклик функції та оновлення підсумкового елемента
 //renderRates(exchangeRates);
 
-const ratesCount = Object.keys(exchangeRates).length;
-countElement.textContent = `Кількість валют у списку: ${ratesCount}`;
+// [Практикум 13 — закоментовано, бо countElement створюється всередині renderHomeView()]
+// const ratesCount = Object.keys(exchangeRates).length;
+// countElement.textContent = `Кількість валют у списку: ${ratesCount}`;
 
 // Створюємо історію конвертацій
 const STORAGE_KEY = "conversion_history";
@@ -152,6 +154,9 @@ const updateItem = (item) =>
   runStoreRequest("readwrite", (store) => store.put(item));
 const getAllItems = () =>
   runStoreRequest("readonly", (store) => store.getAll());
+// [Практикум 13 — додано отримання одного запису за id для сторінки /history/:id]
+const getItemById = (id) =>
+  runStoreRequest("readonly", (store) => store.get(id));
 const deleteItem = (id) =>
   runStoreRequest("readwrite", (store) => store.delete(id));
 
@@ -177,12 +182,10 @@ async function migrateFromLocalStorage() {
   localStorage.setItem(MIGRATION_FLAG, "true");
 }
 
-const historyListContainer = document.querySelector("#history-list");
-
-// Отримання елемента Canvas та його 2D-контексту
-const historyCanvas = document.querySelector("#history-chart");
-const ctx = historyCanvas ? historyCanvas.getContext("2d") : null;
-const chartToggleBtn = document.querySelector("#chart-toggle-btn");
+// const historyListContainer = document.querySelector("#history-list");
+// const historyCanvas = document.querySelector("#history-chart");
+// const ctx = historyCanvas ? historyCanvas.getContext("2d") : null;
+// const chartToggleBtn = document.querySelector("#chart-toggle-btn");
 
 let animationFrameId = null;
 let isChartPaused = false;
@@ -194,6 +197,11 @@ let resumeChartFn = null;
 
 // Малювання міні-графіка останніх результатів для обраної цільової валюти
 function drawHistoryChart(records, targetCurrency = currentChartCurrency) {
+  // Шукаємо актуальний Canvas у DOM при кожному рендері сторінки
+  const historyCanvas = document.querySelector("#history-chart");
+  const ctx = historyCanvas ? historyCanvas.getContext("2d") : null;
+  const chartToggleBtn = document.querySelector("#chart-toggle-btn");
+
   if (!ctx || !historyCanvas) return;
 
   lastChartRecords = records;
@@ -237,7 +245,7 @@ function drawHistoryChart(records, targetCurrency = currentChartCurrency) {
   }
 
   if (chartToggleBtn) {
-    chartToggleBtn.style.display = "inline-block";
+    chartToggleBtn.style.display = "block";
     chartToggleBtn.textContent = "Пауза";
   }
 
@@ -260,6 +268,14 @@ function drawHistoryChart(records, targetCurrency = currentChartCurrency) {
 
   function renderFrame() {
     if (isChartPaused) return;
+    // Перевіряємо, чи користувач ще на сторінці з Canvas
+    if (!document.querySelector("#history-chart")) {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      return;
+    }
 
     ctx.clearRect(0, 0, width, height);
 
@@ -316,7 +332,8 @@ function drawHistoryChart(records, targetCurrency = currentChartCurrency) {
       animationFrameId = requestAnimationFrame(renderFrame);
     } else {
       animationFrameId = null;
-      if (chartToggleBtn) chartToggleBtn.textContent = "Повторити анімацію";
+      const btn = document.querySelector("#chart-toggle-btn");
+      if (btn) btn.textContent = "Повторити анімацію";
     }
   }
 
@@ -324,25 +341,28 @@ function drawHistoryChart(records, targetCurrency = currentChartCurrency) {
   animationFrameId = requestAnimationFrame(renderFrame);
 }
 
-// Керування анімацією
-if (chartToggleBtn) {
-  chartToggleBtn.addEventListener("click", () => {
-    if (chartProgress >= 1) {
-      drawHistoryChart(lastChartRecords, lastChartCurrency);
-    } else if (isChartPaused) {
-      isChartPaused = false;
-      chartToggleBtn.textContent = "Пауза";
-      if (resumeChartFn)
-        animationFrameId = requestAnimationFrame(resumeChartFn);
-    } else {
-      isChartPaused = true;
-      chartToggleBtn.textContent = "Продовжити";
-      if (animationFrameId !== null) {
-        cancelAnimationFrame(animationFrameId);
-        animationFrameId = null;
+// Керування анімацією (обгорнуто у функцію, щоб підключати після рендеру головної сторінки)
+function bindChartControls() {
+  const chartToggleBtn = document.querySelector("#chart-toggle-btn");
+  if (chartToggleBtn) {
+    chartToggleBtn.addEventListener("click", () => {
+      if (chartProgress >= 1) {
+        drawHistoryChart(lastChartRecords, lastChartCurrency);
+      } else if (isChartPaused) {
+        isChartPaused = false;
+        chartToggleBtn.textContent = "Пауза";
+        if (resumeChartFn)
+          animationFrameId = requestAnimationFrame(resumeChartFn);
+      } else {
+        isChartPaused = true;
+        chartToggleBtn.textContent = "Продовжити";
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
       }
-    }
-  });
+    });
+  }
 }
 
 // Зупинка анімації при згортанні вкладки або виході зі сторінки
@@ -380,38 +400,37 @@ window.addEventListener("beforeunload", () => {
 
 //renderHistory(historyArray);
 async function renderHistoryFromDB() {
-  if (!historyListContainer) return;
-
   const allItems = await getAllItems();
+  const sortedItems = [...allItems].sort((a, b) => b.timestamp - a.timestamp);
+  const latestTen = sortedItems.slice(0, 10);
 
-  const latestTen = allItems
-    .sort((a, b) => b.timestamp - a.timestamp)
-    .slice(0, 10);
+  const historyListContainer = document.querySelector("#history-list");
+  if (historyListContainer) {
+    historyListContainer.innerHTML = "";
 
-  historyListContainer.innerHTML = "";
-
-  for (const item of latestTen) {
-    const liElement = document.createElement("li");
-    liElement.textContent = `Конвертація: ${item.amount} ${item.from} ➔ ${item.result} ${item.to}`;
-    historyListContainer.append(liElement);
-  }
-
-  drawHistoryChart(latestTen);
-}
-
-async function initStorage() {
-  try {
-    await migrateFromLocalStorage();
-    await renderHistoryFromDB();
-  } catch (error) {
-    console.error("Помилка роботи з IndexedDB:", error);
-    if (historyListContainer) {
-      historyListContainer.innerHTML = `<li>Не вдалося завантажити історію: база даних IndexedDB недоступна.</li>`;
+    for (const item of latestTen) {
+      const liElement = document.createElement("li");
+      liElement.textContent = `Конвертація: ${item.amount} ${item.from} ➔ ${item.result} ${item.to}`;
+      historyListContainer.append(liElement);
     }
   }
+
+  drawHistoryChart(sortedItems, currentChartCurrency);
 }
 
-initStorage();
+// async function initStorage() {
+//   try {
+//     await migrateFromLocalStorage();
+//     await renderHistoryFromDB();
+//   } catch (error) {
+//     console.error("Помилка роботи з IndexedDB:", error);
+//     if (historyListContainer) {
+//       historyListContainer.innerHTML = `<li>Не вдалося завантажити історію: база даних IndexedDB недоступна.</li>`;
+//     }
+//   }
+// }
+//
+// initStorage();
 
 /*
 // Вибираємо форму валют за ID
@@ -649,12 +668,12 @@ function ConverterForm(props) {
         </select>
       </div>
 
+      <label htmlFor="result-currancy">Результат: </label>
+      <output id="result-currancy">{result && `${result} ${to}`}</output>
+
       <div className="button-group">
         <input type="submit" value="Зберегти в історію" disabled={!isValid} />
       </div>
-
-      <label htmlFor="result-currancy">Результат: </label>
-      <output id="result-currancy">{result && `${result} ${to}`}</output>
     </form>
   );
 }
@@ -665,6 +684,14 @@ function CurrencyApp() {
     { id: 2, code: "EUR", rate: 0.92 },
     { id: 3, code: "UAH", rate: 41.5 },
   ]);
+
+  // Оновлюємо лічильник валют при видаленні елемента зі списку
+  React.useEffect(() => {
+    const countEl = document.getElementById("rates-count");
+    if (countEl) {
+      countEl.textContent = `Кількість валют у списку: ${ratesList.length}`;
+    }
+  }, [ratesList]);
 
   const handleDelete = (idToRemove) => {
     setRatesList(ratesList.filter((currency) => currency.id !== idToRemove));
@@ -702,8 +729,236 @@ function CurrencyApp() {
   );
 }
 
-const rootNode = document.getElementById("react-root");
-if (rootNode) {
-  const root = ReactDOM.createRoot(rootNode);
-  root.render(<CurrencyApp />);
+// const rootNode = document.getElementById("react-root");
+// if (rootNode) {
+//   const root = ReactDOM.createRoot(rootNode);
+//   root.render(<CurrencyApp />);
+// }
+
+const appContainer = document.querySelector("#app");
+let currentReactRoot = null;
+
+function cleanupBeforeRouteChange() {
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+  }
+  if (currentReactRoot) {
+    currentReactRoot.unmount();
+    currentReactRoot = null;
+  }
 }
+
+// View-функція головної сторінки "/"
+async function renderHomeView() {
+  appContainer.innerHTML = `
+    <div class="converter-card">
+      <h2>Форма конвертації</h2>
+      <div id="react-root"></div>
+    </div>
+
+    <section id="rates-display">
+      <h2>Доступні курси</h2>
+      <p id="rates-count">Кількість валют у списку: 3</p>
+      <ul id="rates-list"></ul>
+
+      <div class="chart-wrapper">
+        <canvas id="history-chart" width="420" height="125"></canvas>
+        <button type="button" id="chart-toggle-btn" class="chart-btn">
+          Повторити анімацію
+        </button>
+      </div>
+    </section>
+  `;
+
+  bindChartControls();
+
+  const rootNode = document.getElementById("react-root");
+  if (rootNode) {
+    currentReactRoot = ReactDOM.createRoot(rootNode);
+    currentReactRoot.render(<CurrencyApp />);
+  }
+
+  await renderHistoryFromDB();
+}
+
+// View-функція сторінки історії "/history"
+async function renderHistoryView() {
+  appContainer.innerHTML = `
+    <section class="page-card">
+      <h2>Історія конвертацій</h2>
+      <p class="page-subtitle">Оберіть запис, щоб переглянути деталі операції</p>
+      <ul id="history-list" class="history-full-list">
+        <li>Завантаження історії...</li>
+      </ul>
+    </section>
+  `;
+
+  const historyListEl = document.querySelector("#history-list");
+  try {
+    const allItems = await getAllItems();
+    const sortedItems = [...allItems].sort((a, b) => b.timestamp - a.timestamp);
+
+    if (sortedItems.length === 0) {
+      historyListEl.innerHTML = `<li>Історія порожня. <a href="#/" data-link>Виконати конвертацію</a></li>`;
+      return;
+    }
+
+    historyListEl.innerHTML = "";
+    for (const item of sortedItems) {
+      const li = document.createElement("li");
+      li.className = "history-link-item";
+      const dateStr = new Date(item.timestamp).toLocaleString("uk-UA");
+      li.innerHTML = `
+        <a href="#/history/${item.id}" data-link>
+          <span>Конвертація: <strong>${item.amount} ${item.from}</strong> ➔ <strong>${item.result} ${item.to}</strong></span>
+          <small>${dateStr}</small>
+        </a>
+      `;
+      historyListEl.append(li);
+    }
+  } catch (error) {
+    console.error("Помилка завантаження історії:", error);
+    historyListEl.innerHTML = `<li>Не вдалося завантажити історію з IndexedDB.</li>`;
+  }
+}
+
+// View-функція сторінки деталей однієї операції "/history/:id"
+async function renderHistoryDetailView(params) {
+  const recordId = Number(params.id);
+
+  appContainer.innerHTML = `
+    <section class="page-card">
+      <h2>Деталі операції #${params.id}</h2>
+      <div id="detail-content">Завантаження даних...</div>
+      <div class="detail-actions">
+        <a href="#/history" data-link class="chart-btn">← Назад до історії</a>
+      </div>
+    </section>
+  `;
+
+  const detailContainer = document.querySelector("#detail-content");
+
+  try {
+    const record = !Number.isNaN(recordId) ? await getItemById(recordId) : null;
+
+    if (!record) {
+      detailContainer.innerHTML = `
+        <p>Запис із ID <strong>${params.id}</strong> не знайдено у сховищі "history".</p>
+      `;
+      return;
+    }
+
+    const formattedDate = new Date(record.timestamp).toLocaleString("uk-UA");
+
+    detailContainer.innerHTML = `
+      <ul class="detail-list">
+        <li><span>ID запису:</span> <strong>${record.id}</strong></li>
+        <li><span>Вихідна валюта (from):</span> <strong>${record.from}</strong></li>
+        <li><span>Цільова валюта (to):</span> <strong>${record.to}</strong></li>
+        <li><span>Сума (amount):</span> <strong>${record.amount} ${record.from}</strong></li>
+        <li><span>Результат (result):</span> <strong>${record.result} ${record.to}</strong></li>
+        <li><span>Дата та час (timestamp):</span> <strong>${formattedDate}</strong></li>
+      </ul>
+    `;
+  } catch (error) {
+    console.error("Помилка отримання деталей операції:", error);
+    detailContainer.innerHTML = `<p>Помилка читання запису з IndexedDB.</p>`;
+  }
+}
+
+// Сторінка 404 для неіснуючого маршруту
+function renderNotFoundView(badPath) {
+  appContainer.innerHTML = `
+    <section class="page-card not-found-card">
+      <h2>404 — Сторінку не знайдено</h2>
+      <p>Маршрут <code>${badPath}</code> не існує.</p>
+      <a href="#/" data-link class="chart-btn">На головну</a>
+    </section>
+  `;
+}
+
+// Таблиця маршрутів: пов'язує URL-патерни застосунку з відповідними view-функціями рендеру
+const routes = [
+  { path: "/", view: renderHomeView },
+  { path: "/history", view: renderHistoryView },
+  { path: "/history/:id", view: renderHistoryDetailView },
+];
+
+// Зіставлення поточного шляху з патернами маршрутів та витягування параметрів (наприклад, :id)
+function matchRoute(path) {
+  for (const route of routes) {
+    const paramNames = [];
+    const regexPattern = route.path.replace(/:([^/]+)/g, (_, paramName) => {
+      paramNames.push(paramName);
+      return "([^/]+)";
+    });
+
+    const regex = new RegExp(`^${regexPattern}$`);
+    const match = path.match(regex);
+
+    if (match) {
+      const params = {};
+      paramNames.forEach((name, index) => {
+        params[name] = decodeURIComponent(match[index + 1]);
+      });
+      return { route, params };
+    }
+  }
+  return null;
+}
+
+function updateActiveNavLink(currentPath) {
+  document.querySelectorAll(".main-nav a[data-link]").forEach((link) => {
+    const linkPath = link.getAttribute("href").replace(/^#/, "") || "/";
+    const isActive =
+      linkPath === "/" ? currentPath === "/" : currentPath.startsWith(linkPath);
+    link.classList.toggle("active", isActive);
+  });
+}
+
+async function router() {
+  const rawHash = window.location.hash.slice(1);
+  const currentPath = rawHash || "/";
+
+  cleanupBeforeRouteChange();
+  updateActiveNavLink(currentPath);
+
+  const matched = matchRoute(currentPath);
+  if (matched) {
+    await matched.route.view(matched.params);
+  } else {
+    renderNotFoundView(currentPath);
+  }
+}
+
+// Перетворення внутрішніх посилань (data-link) на клієнтську навігацію
+function navigate(url) {
+  window.location.hash = url;
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-link]");
+  if (!link) return;
+
+  event.preventDefault();
+  const href = link.getAttribute("href");
+  if (href) {
+    navigate(href);
+  }
+});
+
+// Обробка зміни хеша та кнопок браузера «Назад» / «Вперед»
+window.addEventListener("hashchange", router);
+
+// Ініціалізація бази даних та перший запуск роутера
+async function initApp() {
+  try {
+    await migrateFromLocalStorage();
+  } catch (error) {
+    console.error("Помилка роботи з IndexedDB:", error);
+  }
+  await router();
+}
+
+initApp();

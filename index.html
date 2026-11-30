@@ -4,103 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Конвертер валют і одиниць</title>
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/style.css?v=6" />
     <!-- <script type="text/babel" src="js/app.js" defer></script> -->
   </head>
   <body>
     <header>
-      <h1>Конвертер валют і одиниць</h1>
+      <h1>Конвертер валют</h1>
+      <nav class="main-nav">
+        <a href="#/" data-link>Конвертер</a>
+        <a href="#/history" data-link>Історія конвертацій</a>
+      </nav>
     </header>
-    <main>
-      <div class="converter-card">
-        <h2>Форма конвертації</h2>
-        <!-- <form id="currancy">
-          <label for="number-of-currency">Сума: </label>
-          <input
-            type="number"
-            id="number-of-currency"
-            name="amount"
-            required
-            min="0.01"
-            step="0.01"
-            placeholder="0.00"
-          />
-
-          <div class="converter-row">
-            <label for="from-currency">З якої валюти</label>
-            <select id="from-currency" name="from-currency">
-              <option>USD</option>
-              <option>UAH</option>
-              <option>EUR</option>
-            </select>
-
-            <button type="button" class="swap-btn">⇄</button>
-
-            <label for="to-currency">В яку валюту</label>
-            <select id="to-currency" name="to-currency">
-              <option>USD</option>
-              <option>UAH</option>
-              <option>EUR</option>
-            </select>
-          </div>
-
-          <div class="button-group">
-            <input type="submit" value="Конвертувати" />
-            <button type="button" id="update-rates-btn">Оновити курси</button>
-          </div>
-
-          <label for="result-currancy">Результат: </label>
-          <div
-            id="error-message"
-            style="color: red; display: none; margin-bottom: 15px"
-          ></div>
-          <output id="result-currancy"></output>
-        </form> -->
-
-        <div id="react-root"></div>
-
-        <form id="measurment">
-          <label for="number-of-measurement">Значення: </label>
-          <input type="number" id="number-of-measurement" />
-          <div class="converter-row">
-            <label for="from-measurment">З якої величини</label>
-            <select id="from-measurment">
-              <option>cm</option>
-              <option>mm</option>
-              <option>m</option>
-            </select>
-
-            <button type="button" class="swap-btn">⇄</button>
-
-            <label for="to-measurments">В яку величину</label>
-            <select id="to-measurments">
-              <option>cm</option>
-              <option>mm</option>
-              <option>m</option>
-            </select>
-          </div>
-
-          <input type="submit" value="Конвертувати" />
-          <label for="result-measurment">Результат: </label>
-          <output id="result-measurment"></output>
-        </form>
-        <div class="chart-wrapper">
-          <canvas id="history-chart" width="420" height="150"></canvas>
-          <button type="button" id="chart-toggle-btn" class="chart-btn">
-            Повторити анімацію
-          </button>
-        </div>
-      </div>
-      <section id="rates-display">
-        <h2>Доступні курси</h2>
-        <p id="rates-count">Завантаження...</p>
-        <ul id="rates-list">
-          <li class="static-example">Приклад валюти: 0.00</li>
-        </ul>
-        <h2>Історія конвертацій</h2>
-        <ul id="history-list"></ul>
-      </section>
-    </main>
+    <main id="app"></main>
     <footer>
       <p>
         Увага: реальний курс при обміні може відрізнятися залежно від вашого
