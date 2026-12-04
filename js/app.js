@@ -497,7 +497,8 @@ toSelectElem.addEventListener("change", calculateInstantResult);
 amountInput.addEventListener("input", calculateInstantResult);
 */
 
-const API_URL = "https://api.frankfurter.app/latest?from=USD&to=UAH";
+// const API_URL = "https://api.frankfurter.app/latest?from=USD&to=UAH";
+const API_URL = "/api/rates";
 
 // Функція для отримання актуальних даних із зовнішнього API
 async function loadData() {
@@ -567,11 +568,17 @@ if (formToWatch && errorMsg) {
 function RateItem(props) {
   return (
     <li className="rate-item">
-      <span>Курс {props.code}: </span>
-      <strong>{props.rate}</strong>
+      <div className="rate-info">
+        <span className="rate-code">{props.code}</span>
+        <strong className="rate-value">{props.rate}</strong>
+      </div>
 
-      <button className="delete-btn" onClick={() => props.onDelete(props.id)}>
-        Видалити
+      <button
+        className="delete-btn"
+        title={`Видалити ${props.code}`}
+        onClick={() => props.onDelete(props.id)}
+      >
+        ✕
       </button>
     </li>
   );
@@ -584,17 +591,18 @@ function ConverterForm(props) {
   const [toUnit, setToUnit] = React.useState("EUR");
 
   const codes = props.ratesList.map((r) => r.code);
-  if (codes.length === 0) {
-    return <p>Немає доступних валют</p>;
-  }
-
-  const from = codes.includes(fromUnit) ? fromUnit : codes[0];
-  const to = codes.includes(toUnit) ? toUnit : codes[0];
+  const from = codes.includes(fromUnit) ? fromUnit : codes[0] || "USD";
+  const to = codes.includes(toUnit) ? toUnit : codes[0] || "EUR";
 
   React.useEffect(() => {
+    if (codes.length === 0) return;
     currentChartCurrency = to;
     renderHistoryFromDB();
-  }, [to]);
+  }, [to, codes.length]);
+
+  if (codes.length === 0) {
+    return <p>Завантаження курсів валют...</p>;
+  }
 
   const fromRate = props.ratesList.find((r) => r.code === from).rate;
   const toRate = props.ratesList.find((r) => r.code === to).rate;
@@ -679,13 +687,36 @@ function ConverterForm(props) {
 }
 
 function CurrencyApp() {
-  const [ratesList, setRatesList] = React.useState([
-    { id: 1, code: "USD", rate: 1.0 },
-    { id: 2, code: "EUR", rate: 0.92 },
-    { id: 3, code: "UAH", rate: 41.5 },
-  ]);
+  const [ratesList, setRatesList] = React.useState([]);
+  const [apiError, setApiError] = React.useState("");
 
-  // Оновлюємо лічильник валют при видаленні елемента зі списку
+  // Завантаження курсів валют із локального сервера GET /api/rates
+  React.useEffect(() => {
+    async function fetchLocalRates() {
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+          throw new Error(`Помилка сервера: ${response.status}`);
+        }
+        const data = await response.json();
+
+        const formattedRates = Object.entries(data.rates).map(
+          ([code, rate], index) => ({
+            id: index + 1,
+            code,
+            rate,
+          }),
+        );
+        setRatesList(formattedRates);
+      } catch (error) {
+        console.error("Не вдалося завантажити курси з /api/rates:", error);
+        setApiError("Не вдалося завантажити курси з локального сервера.");
+      }
+    }
+
+    fetchLocalRates();
+  }, []);
+
   React.useEffect(() => {
     const countEl = document.getElementById("rates-count");
     if (countEl) {
@@ -710,6 +741,7 @@ function CurrencyApp() {
 
   return (
     <>
+      {apiError && <p style={{ color: "#dc2626" }}>{apiError}</p>}
       <ConverterForm ratesList={ratesList} onSave={handleSave} />
 
       {listNode &&
