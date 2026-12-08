@@ -814,6 +814,19 @@ async function renderHomeView() {
   await renderHistoryFromDB();
 }
 
+function createDetailRow(labelText, valueText) {
+  const li = document.createElement("li");
+
+  const labelSpan = document.createElement("span");
+  labelSpan.textContent = labelText;
+
+  const valueStrong = document.createElement("strong");
+  valueStrong.textContent = String(valueText);
+
+  li.append(labelSpan, " ", valueStrong);
+  return li;
+}
+
 // View-функція сторінки історії "/history"
 async function renderHistoryView() {
   appContainer.innerHTML = `
@@ -836,22 +849,36 @@ async function renderHistoryView() {
       return;
     }
 
-    historyListEl.innerHTML = "";
+    historyListEl.textContent = "";
     for (const item of sortedItems) {
       const li = document.createElement("li");
       li.className = "history-link-item";
-      const dateStr = new Date(item.timestamp).toLocaleString("uk-UA");
-      li.innerHTML = `
-        <a href="#/history/${item.id}" data-link>
-          <span>Конвертація: <strong>${item.amount} ${item.from}</strong> ➔ <strong>${item.result} ${item.to}</strong></span>
-          <small>${dateStr}</small>
-        </a>
-      `;
+
+      const link = document.createElement("a");
+      link.href = `#/history/${encodeURIComponent(item.id)}`;
+      link.setAttribute("data-link", "");
+
+      const textSpan = document.createElement("span");
+      const fromStrong = document.createElement("strong");
+      fromStrong.textContent = `${item.amount} ${item.from}`;
+      const toStrong = document.createElement("strong");
+      toStrong.textContent = `${item.result} ${item.to}`;
+
+      textSpan.append("Конвертація: ", fromStrong, " ➔ ", toStrong);
+
+      const dateSmall = document.createElement("small");
+      dateSmall.textContent = new Date(item.timestamp).toLocaleString("uk-UA");
+
+      link.append(textSpan, dateSmall);
+      li.append(link);
       historyListEl.append(li);
     }
   } catch (error) {
     console.error("Помилка завантаження історії:", error);
-    historyListEl.innerHTML = `<li>Не вдалося завантажити історію з IndexedDB.</li>`;
+    historyListEl.textContent = "";
+    const errorLi = document.createElement("li");
+    errorLi.textContent = "Не вдалося завантажити історію з IndexedDB.";
+    historyListEl.append(errorLi);
   }
 }
 
@@ -859,55 +886,96 @@ async function renderHistoryView() {
 async function renderHistoryDetailView(params) {
   const recordId = Number(params.id);
 
-  appContainer.innerHTML = `
-    <section class="page-card">
-      <h2>Деталі операції #${params.id}</h2>
-      <div id="detail-content">Завантаження даних...</div>
-      <div class="detail-actions">
-        <a href="#/history" data-link class="chart-btn">← Назад до історії</a>
-      </div>
-    </section>
-  `;
+  appContainer.textContent = "";
 
-  const detailContainer = document.querySelector("#detail-content");
+  const section = document.createElement("section");
+  section.className = "page-card";
+
+  const heading = document.createElement("h2");
+  heading.textContent = `Деталі операції #${params.id}`;
+
+  const detailContainer = document.createElement("div");
+  detailContainer.id = "detail-content";
+  detailContainer.textContent = "Завантаження даних...";
+
+  const actionsDiv = document.createElement("div");
+  actionsDiv.className = "detail-actions";
+
+  const backLink = document.createElement("a");
+  backLink.href = "#/history";
+  backLink.setAttribute("data-link", "");
+  backLink.className = "chart-btn";
+  backLink.textContent = "← Назад до історії";
+
+  actionsDiv.append(backLink);
+  section.append(heading, detailContainer, actionsDiv);
+  appContainer.append(section);
 
   try {
     const record = !Number.isNaN(recordId) ? await getItemById(recordId) : null;
 
+    detailContainer.textContent = "";
+
     if (!record) {
-      detailContainer.innerHTML = `
-        <p>Запис із ID <strong>${params.id}</strong> не знайдено у сховищі "history".</p>
-      `;
+      const notFoundP = document.createElement("p");
+      const idStrong = document.createElement("strong");
+      idStrong.textContent = params.id;
+
+      notFoundP.append(
+        "Запис із ID ",
+        idStrong,
+        ' не знайдено у сховищі "history".',
+      );
+      detailContainer.append(notFoundP);
       return;
     }
 
     const formattedDate = new Date(record.timestamp).toLocaleString("uk-UA");
 
-    detailContainer.innerHTML = `
-      <ul class="detail-list">
-        <li><span>ID запису:</span> <strong>${record.id}</strong></li>
-        <li><span>Вихідна валюта (from):</span> <strong>${record.from}</strong></li>
-        <li><span>Цільова валюта (to):</span> <strong>${record.to}</strong></li>
-        <li><span>Сума (amount):</span> <strong>${record.amount} ${record.from}</strong></li>
-        <li><span>Результат (result):</span> <strong>${record.result} ${record.to}</strong></li>
-        <li><span>Дата та час (timestamp):</span> <strong>${formattedDate}</strong></li>
-      </ul>
-    `;
+    const ul = document.createElement("ul");
+    ul.className = "detail-list";
+    ul.append(
+      createDetailRow("ID запису:", record.id),
+      createDetailRow("Вихідна валюта (from):", record.from),
+      createDetailRow("Цільова валюта (to):", record.to),
+      createDetailRow("Сума (amount):", `${record.amount} ${record.from}`),
+      createDetailRow("Результат (result):", `${record.result} ${record.to}`),
+      createDetailRow("Дата та час (timestamp):", formattedDate),
+    );
+
+    detailContainer.append(ul);
   } catch (error) {
     console.error("Помилка отримання деталей операції:", error);
-    detailContainer.innerHTML = `<p>Помилка читання запису з IndexedDB.</p>`;
+    detailContainer.textContent = "";
+    const errP = document.createElement("p");
+    errP.textContent = "Помилка читання запису з IndexedDB.";
+    detailContainer.append(errP);
   }
 }
 
 // Сторінка 404 для неіснуючого маршруту
 function renderNotFoundView(badPath) {
-  appContainer.innerHTML = `
-    <section class="page-card not-found-card">
-      <h2>404 — Сторінку не знайдено</h2>
-      <p>Маршрут <code>${badPath}</code> не існує.</p>
-      <a href="#/" data-link class="chart-btn">На головну</a>
-    </section>
-  `;
+  appContainer.textContent = "";
+
+  const section = document.createElement("section");
+  section.className = "page-card not-found-card";
+
+  const heading = document.createElement("h2");
+  heading.textContent = "404 — Сторінку не знайдено";
+
+  const messageP = document.createElement("p");
+  const pathCode = document.createElement("code");
+  pathCode.textContent = badPath;
+  messageP.append("Маршрут ", pathCode, " не існує.");
+
+  const homeLink = document.createElement("a");
+  homeLink.href = "#/";
+  homeLink.setAttribute("data-link", "");
+  homeLink.className = "chart-btn";
+  homeLink.textContent = "На головну";
+
+  section.append(heading, messageP, homeLink);
+  appContainer.append(section);
 }
 
 // Таблиця маршрутів: пов'язує URL-патерни застосунку з відповідними view-функціями рендеру
