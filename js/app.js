@@ -845,7 +845,12 @@ async function renderHistoryView() {
     const sortedItems = [...allItems].sort((a, b) => b.timestamp - a.timestamp);
 
     if (sortedItems.length === 0) {
-      historyListEl.innerHTML = `<li>Історія порожня. <a href="#/" data-link>Виконати конвертацію</a></li>`;
+      historyListEl.innerHTML = `
+        <li class="history-empty-state">
+          <p>Історія конвертацій поки що порожня.</p>
+          <a href="#/" data-link class="chart-btn">Виконати конвертацію</a>
+        </li>
+      `;
       return;
     }
 

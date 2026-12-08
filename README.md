@@ -1,3 +1,7 @@
+# Конвертер валют
+
+🔗 **Жива демо-версія (HTTPS):** [https://unit-currency-converter.onrender.com/](https://unit-currency-converter.onrender.com/)
+
 ## Аудит безпеки застосунку
 
 ### 1. Перевірка та усунення XSS-вразливостей (`innerHTML`)
@@ -20,4 +24,4 @@
 
 ### 4. Розгортання з підтримкою HTTPS
 
-- Оскільки застосунок має серверну частину на Node.js/Express (`server.js`), для публічного розгортання обрано платформу Render (Web Service), яка автоматично надає безкоштовний TLS-сертифікат та доступ за протоколом HTTPS за замовчуванням.
+- Оскільки застосунок має серверну частину на Node.js/Express (`server.js`), його розгорнуто на платформі Render (Web Service), яка автоматично надає TLS-сертифікат та доступ за протоколом HTTPS за замовчуванням: [https://unit-currency-converter.onrender.com/](https://unit-currency-converter.onrender.com/).
